@@ -31,7 +31,7 @@ export function CreditFilter({
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5 md:max-w-xs grow">
       <label className="text-sm font-medium text-muted-foreground">Credits</label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger render={<Button variant="outline" className="h-9 justify-between font-normal" />}>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { getAnalytics } from "@/lib/orama";
+import { getAnalytics } from "@/lib/analytics";
 
 export const dynamic = "force-dynamic";
 

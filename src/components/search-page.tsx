@@ -53,7 +53,7 @@ export function SearchPage() {
 
       router.push(`?${params.toString()}`, { scroll: false });
     },
-    [searchParams, router]
+    [searchParams, router],
   );
 
   // Fetch credits once on mount
@@ -62,7 +62,8 @@ export function SearchPage() {
   }, []);
 
   // Perform search whenever URL params change
-  const hasActiveSearch = query !== "" || credits.length > 0 || dateFrom !== "" || dateTo !== "";
+  const queryReady = query.length >= 3;
+  const hasActiveSearch = queryReady || credits.length > 0 || dateFrom !== "" || dateTo !== "";
 
   useEffect(() => {
     const q = searchParams.get("q") ?? "";
@@ -72,7 +73,8 @@ export function SearchPage() {
     const s = searchParams.get("sort") as "date_asc" | "date_desc" | undefined;
     const o = Number(searchParams.get("offset") ?? "0");
 
-    if (q === "" && c.length === 0 && df === "" && dt === "") {
+    const qReady = q.length >= 3;
+    if (!qReady && c.length === 0 && df === "" && dt === "") {
       setResult(null);
       return;
     }
@@ -80,7 +82,7 @@ export function SearchPage() {
       try {
         setError(null);
         const res = await searchMedia({
-          query: q || undefined,
+          query: qReady ? q : undefined,
           credits: c.length > 0 ? c : undefined,
           dateFrom: df || undefined,
           dateTo: dt || undefined,
@@ -114,8 +116,21 @@ export function SearchPage() {
       </div>
 
       <div className="mb-6 space-y-4">
-        <SearchInput value={query} onChange={(q) => updateParams({ q })} />
-        <div className="flex flex-wrap items-end gap-4">
+        <div className="flex items-center gap-2">
+          <div className="flex-1">
+            <SearchInput value={query} onChange={(q) => updateParams({ q })} />
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => router.push("/")}
+            title="Reset"
+            disabled={!hasActiveSearch}
+          >
+            <RotateCcw className="size-4" />
+          </Button>
+        </div>
+        <div className="flex flex-wrap gap-4">
           <CreditFilter allCredits={allCredits} selected={credits} onChange={(c) => updateParams({ credit: c })} />
           <DateRangeFilter
             dateFrom={dateFrom}
@@ -124,15 +139,6 @@ export function SearchPage() {
             onDateToChange={(v) => updateParams({ dateTo: v })}
           />
           <SortToggle sort={sort} onChange={(s) => updateParams({ sort: s })} />
-          {hasActiveSearch && (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-sm font-medium text-transparent">Reset</label>
-              <Button variant="ghost" size="sm" className="h-9" onClick={() => router.push("/")}>
-                <RotateCcw className="mr-1.5 size-4" />
-                Reset
-              </Button>
-            </div>
-          )}
         </div>
       </div>
 

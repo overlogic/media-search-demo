@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { insertMediaAction, type InsertState } from "./actions";
 
 const initialState: InsertState = { status: "idle" };
@@ -23,8 +24,6 @@ export function InsertForm() {
           </Button>
           <Button
             onClick={() => {
-              // Reset by navigating to same page (server re-render resets useActionState)
-              router.refresh();
               window.location.reload();
             }}
           >
@@ -41,11 +40,11 @@ export function InsertForm() {
         <label htmlFor="json" className="text-sm font-medium">
           JSON
         </label>
-        <textarea
+        <Textarea
           id="json"
           name="json"
           rows={16}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="font-mono"
           placeholder={'{\n  "suchtext": "Description...",\n  "bildnummer": "0012345678",\n  "fotografen": "IMAGO / Author",\n  "datum": "01.01.2024",\n  "hoehe": "2460",\n  "breite": "3643"\n}'}
           disabled={isPending}
         />

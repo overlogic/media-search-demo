@@ -10,7 +10,7 @@ export const rawMediaItemSchema = z.object({
 });
 
 export const rawMediaItemsSchema = z.union([
-  rawMediaItemSchema,
+  rawMediaItemSchema.transform((item) => [item]),
   z.array(rawMediaItemSchema).min(1),
 ]);
 

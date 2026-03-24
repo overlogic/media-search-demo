@@ -27,7 +27,6 @@ export async function insertMediaAction(prevState: InsertState, formData: FormDa
     return { status: "error", errors };
   }
 
-  const items = Array.isArray(result.data) ? result.data : [result.data];
-  insertItems(items);
-  return { status: "success", count: items.length };
+  insertItems(result.data);
+  return { status: "success", count: result.data.length };
 }
