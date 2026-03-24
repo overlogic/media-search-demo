@@ -1,6 +1,7 @@
 "use client";
 
-import { RotateCcw } from "lucide-react";
+import { ChartNoAxesCombined, Plus, RotateCcw } from "lucide-react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { getCredits, searchMedia } from "@/app/actions";
@@ -96,7 +97,21 @@ export function SearchPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold tracking-tight">Media Search</h1>
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-bold tracking-tight">Media Search</h1>
+        <div className="flex items-center gap-2">
+          <Link href="/analytics" title="Analytics">
+            <Button variant="ghost" size="icon">
+              <ChartNoAxesCombined className="size-5" />
+            </Button>
+          </Link>
+          <Link href="/insert" title="Insert">
+            <Button variant="ghost" size="icon">
+              <Plus className="size-5" />
+            </Button>
+          </Link>
+        </div>
+      </div>
 
       <div className="mb-6 space-y-4">
         <SearchInput value={query} onChange={(q) => updateParams({ q })} />
