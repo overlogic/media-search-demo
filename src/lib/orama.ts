@@ -1,7 +1,9 @@
 import type { AnyOrama } from "@orama/orama";
-import { create, insert, search } from "@orama/orama";
-import mediaItems from "@/data/media-items.json";
+import { create, upsert, search } from "@orama/orama";
 import type { MediaItem, SearchParams, SearchResult } from "./types";
+import { convertRawItem } from "./convert";
+import type { RawMediaItem } from "./schemas";
+import { rawMediaItemsSchema } from "./schemas";
 
 const schema = {
   description: "string",
@@ -13,35 +15,57 @@ const schema = {
   width: "number",
 } as const;
 
-let db: AnyOrama | null = null;
+const globalStore = globalThis as typeof globalThis & {
+  __oramaDb?: AnyOrama;
+  __oramaCredits?: Set<string>;
+};
 
-async function getDb() {
-  if (db) return db;
-
-  db = create({
-    schema,
-    sort: {
-      enabled: true,
-    },
-  });
-
-  for (const item of mediaItems) {
-    insert(db, {
-      description: item.description,
-      credits: item.credits,
-      id: String(item.id),
-      dateTimestamp: new Date(item.date).getTime(),
-      date: item.date,
-      height: (item as Record<string, unknown>).height ?? 0,
-      width: (item as Record<string, unknown>).width ?? 0,
-    });
+function getCreditsSet(): Set<string> {
+  if (!globalStore.__oramaCredits) {
+    globalStore.__oramaCredits = new Set<string>();
   }
+  return globalStore.__oramaCredits;
+}
 
-  return db;
+function getOrCreateDb() {
+  if (!globalStore.__oramaDb) {
+    globalStore.__oramaDb = create({ schema, sort: { enabled: true } });
+  }
+  return globalStore.__oramaDb;
+}
+
+function upsertItem(orama: AnyOrama, item: MediaItem) {
+  upsert(orama, {
+    description: item.description,
+    credits: item.credits,
+    id: String(item.id),
+    dateTimestamp: item.dateTimestamp,
+    date: item.date,
+    height: item.height,
+    width: item.width,
+  });
+  const creditsSet = getCreditsSet();
+  for (const credit of item.credits) {
+    creditsSet.add(credit);
+  }
+}
+
+export function loadAndPopulate(fileContent: string) {
+  const parsed = JSON.parse(fileContent);
+  const result = rawMediaItemsSchema.safeParse(parsed);
+  if (!result.success) {
+    const errors = result.error.issues.map((i) => `${i.path.join(".") || "root"}: ${i.message}`);
+    throw new Error(`Invalid media items file:\n${errors.join("\n")}`);
+  }
+  const items = Array.isArray(result.data) ? result.data : [result.data];
+  const orama = getOrCreateDb();
+  for (const raw of items) {
+    upsertItem(orama, convertRawItem(raw));
+  }
 }
 
 export async function searchMedia(params: SearchParams): Promise<SearchResult> {
-  const orama = await getDb();
+  const orama = getOrCreateDb();
 
   const where: Record<string, unknown> = {};
 
@@ -93,12 +117,13 @@ export async function searchMedia(params: SearchParams): Promise<SearchResult> {
   };
 }
 
-export function getAllCredits(): string[] {
-  const creditsSet = new Set<string>();
-  for (const item of mediaItems) {
-    for (const credit of item.credits) {
-      creditsSet.add(credit);
-    }
+export function insertItems(rawItems: RawMediaItem[]) {
+  const orama = getOrCreateDb();
+  for (const raw of rawItems) {
+    upsertItem(orama, convertRawItem(raw));
   }
-  return Array.from(creditsSet).sort();
+}
+
+export function getAllCredits(): string[] {
+  return Array.from(getCreditsSet()).sort();
 }
