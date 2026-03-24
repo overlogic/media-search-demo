@@ -61,11 +61,17 @@ export function SearchPage() {
   }, []);
 
   // Perform search whenever URL params change
-  const creditsKey = credits.join(",");
   const hasActiveSearch = query !== "" || credits.length > 0 || dateFrom !== "" || dateTo !== "";
 
   useEffect(() => {
-    if (!hasActiveSearch) {
+    const q = searchParams.get("q") ?? "";
+    const c = searchParams.getAll("credit");
+    const df = searchParams.get("dateFrom") ?? "";
+    const dt = searchParams.get("dateTo") ?? "";
+    const s = searchParams.get("sort") as "date_asc" | "date_desc" | undefined;
+    const o = Number(searchParams.get("offset") ?? "0");
+
+    if (q === "" && c.length === 0 && df === "" && dt === "") {
       setResult(null);
       return;
     }
@@ -73,21 +79,20 @@ export function SearchPage() {
       try {
         setError(null);
         const res = await searchMedia({
-          query: query || undefined,
-          credits: credits.length > 0 ? credits : undefined,
-          dateFrom: dateFrom || undefined,
-          dateTo: dateTo || undefined,
-          sort: sort || undefined,
+          query: q || undefined,
+          credits: c.length > 0 ? c : undefined,
+          dateFrom: df || undefined,
+          dateTo: dt || undefined,
+          sort: s || undefined,
           limit: LIMIT,
-          offset,
+          offset: o,
         });
         setResult(res);
       } catch {
         setError("Something went wrong. Please try again.");
       }
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, creditsKey, dateFrom, dateTo, sort, offset, hasActiveSearch]);
+  }, [searchParams]);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">

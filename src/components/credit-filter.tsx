@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronsUpDown, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -17,8 +17,6 @@ export function CreditFilter({
   onChange: (credits: string[]) => void;
 }) {
   const [open, setOpen] = useState(false);
-
-  const filtered = useMemo(() => allCredits, [allCredits]);
 
   function toggleCredit(credit: string) {
     if (selected.includes(credit)) {
@@ -48,7 +46,7 @@ export function CreditFilter({
             <CommandList>
               <CommandEmpty>No credits found.</CommandEmpty>
               <CommandGroup>
-                {filtered.map((credit) => (
+                {allCredits.map((credit) => (
                   <CommandItem
                     key={credit}
                     value={credit}
