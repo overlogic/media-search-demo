@@ -1,0 +1,159 @@
+"use client";
+
+import { RotateCcw } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState, useTransition } from "react";
+import { getCredits, searchMedia } from "@/app/actions";
+import { Button } from "@/components/ui/button";
+import type { SearchResult } from "@/lib/types";
+import { CreditFilter } from "./credit-filter";
+import { DateRangeFilter } from "./date-range-filter";
+import { Pagination } from "./pagination";
+import { ResultsList } from "./results-list";
+import { SearchInput } from "./search-input";
+import { SortToggle } from "./sort-toggle";
+
+const LIMIT = 20;
+
+export function SearchPage() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+
+  const [result, setResult] = useState<SearchResult | null>(null);
+  const [allCredits, setAllCredits] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const query = searchParams.get("q") ?? "";
+  const credits = searchParams.getAll("credit");
+  const dateFrom = searchParams.get("dateFrom") ?? "";
+  const dateTo = searchParams.get("dateTo") ?? "";
+  const sort = searchParams.get("sort") as "date_asc" | "date_desc" | undefined;
+  const offset = Number(searchParams.get("offset") ?? "0");
+
+  const updateParams = useCallback(
+    (updates: Record<string, string | string[] | undefined>) => {
+      const params = new URLSearchParams(searchParams.toString());
+
+      for (const [key, value] of Object.entries(updates)) {
+        params.delete(key);
+        if (value === undefined || value === "") continue;
+        if (Array.isArray(value)) {
+          for (const v of value) params.append(key, v);
+        } else {
+          params.set(key, value);
+        }
+      }
+
+      // Reset offset when changing filters
+      if (!("offset" in updates)) {
+        params.delete("offset");
+      }
+
+      router.push(`?${params.toString()}`, { scroll: false });
+    },
+    [searchParams, router]
+  );
+
+  // Fetch credits once on mount
+  useEffect(() => {
+    getCredits().then(setAllCredits);
+  }, []);
+
+  // Perform search whenever URL params change
+  const creditsKey = credits.join(",");
+  const hasActiveSearch = query !== "" || credits.length > 0 || dateFrom !== "" || dateTo !== "";
+
+  useEffect(() => {
+    if (!hasActiveSearch) {
+      setResult(null);
+      return;
+    }
+    startTransition(async () => {
+      try {
+        setError(null);
+        const res = await searchMedia({
+          query: query || undefined,
+          credits: credits.length > 0 ? credits : undefined,
+          dateFrom: dateFrom || undefined,
+          dateTo: dateTo || undefined,
+          sort: sort || undefined,
+          limit: LIMIT,
+          offset,
+        });
+        setResult(res);
+      } catch {
+        setError("Something went wrong. Please try again.");
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, creditsKey, dateFrom, dateTo, sort, offset, hasActiveSearch]);
+
+  return (
+    <div className="mx-auto max-w-4xl px-4 py-8">
+      <h1 className="mb-6 text-2xl font-bold tracking-tight">Media Search</h1>
+
+      <div className="mb-6 space-y-4">
+        <SearchInput value={query} onChange={(q) => updateParams({ q })} />
+        <div className="flex flex-wrap items-end gap-4">
+          <CreditFilter allCredits={allCredits} selected={credits} onChange={(c) => updateParams({ credit: c })} />
+          <DateRangeFilter
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            onDateFromChange={(v) => updateParams({ dateFrom: v })}
+            onDateToChange={(v) => updateParams({ dateTo: v })}
+          />
+          <SortToggle sort={sort} onChange={(s) => updateParams({ sort: s })} />
+          {hasActiveSearch && (
+            <div className="flex flex-col gap-1.5">
+              <label className="text-sm font-medium text-transparent">Reset</label>
+              <Button variant="ghost" size="sm" className="h-9" onClick={() => router.push("/")}>
+                <RotateCcw className="mr-1.5 size-4" />
+                Reset
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {error && (
+        <div className="mb-4 rounded-lg border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">
+          {error}
+        </div>
+      )}
+
+      {!hasActiveSearch && (
+        <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
+          <p className="text-lg font-medium">Enter a search term or apply filters to find media items.</p>
+        </div>
+      )}
+
+      {hasActiveSearch && (
+        <div className="mb-4 text-sm text-muted-foreground">
+          {isPending ? (
+            "Searching..."
+          ) : result ? (
+            <>
+              {result.total} result{result.total !== 1 && "s"} found
+            </>
+          ) : null}
+        </div>
+      )}
+
+      <div className={isPending ? "opacity-60 transition-opacity" : ""}>
+        {result && <ResultsList items={result.items} query={query} />}
+      </div>
+
+      {result && (
+        <div className="mt-6">
+          <Pagination
+            total={result.total}
+            limit={LIMIT}
+            offset={offset}
+            onChange={(o) => updateParams({ offset: String(o) })}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
